@@ -22,6 +22,8 @@ concurrency: release
 
 jobs:
   images:
+    # Keep ordinary CI green until the optional GCP image-publishing integration is configured.
+    if: ${{ vars.GCP_WIF_PROVIDER != '' && vars.GCP_CI_SA != '' && vars.REGISTRY != '' }}
     runs-on: ubuntu-latest
     strategy:
       matrix:
