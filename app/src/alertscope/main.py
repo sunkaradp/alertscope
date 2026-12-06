@@ -50,9 +50,26 @@ def build_pipeline(settings: Settings, http: httpx.AsyncClient, store=None) -> P
     )
 
 
+def validate_auth_configuration(settings: Settings) -> None:
+    if settings.webhook_auth_required and not settings.webhook_token:
+        raise RuntimeError(
+            "ALERTSCOPE_WEBHOOK_AUTH_REQUIRED is true but ALERTSCOPE_WEBHOOK_TOKEN is empty"
+        )
+
+
+def authorize_bearer(request: Request, detail: str) -> None:
+    settings: Settings = request.app.state.settings
+    if settings.webhook_auth_required or settings.webhook_token:
+        supplied = request.headers.get("authorization", "")
+        expected = f"Bearer {settings.webhook_token}"
+        if not settings.webhook_token or not secrets.compare_digest(supplied, expected):
+            raise HTTPException(status_code=401, detail=detail)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     settings = get_settings()
+    validate_auth_configuration(settings)
     async with httpx.AsyncClient(timeout=20) as http:
         app.state.store = IncidentStore(settings.database_path)
         app.state.pipeline = build_pipeline(settings, http, app.state.store)
@@ -97,13 +114,9 @@ async def readyz(request: Request):
 async def alertmanager(payload: AlertmanagerPayload, request: Request):
     # Alertmanager times out after 10s by default, so answer straight away and
     # do the work in the background.
-    settings: Settings = request.app.state.settings
-    if settings.webhook_token:
-        supplied = request.headers.get("authorization", "")
-        expected = f"Bearer {settings.webhook_token}"
-        if not secrets.compare_digest(supplied, expected):
-            raise HTTPException(status_code=401, detail="invalid webhook credentials")
+    authorize_bearer(request, "invalid webhook credentials")
 
+    settings: Settings = request.app.state.settings
     pipeline: Pipeline = request.app.state.pipeline
     tasks = request.app.state.tasks
     if len(tasks) + len(payload.alerts) > settings.max_pending_tasks:
@@ -120,11 +133,7 @@ async def alertmanager(payload: AlertmanagerPayload, request: Request):
 
 
 def authorize_incident_access(request: Request) -> None:
-    token = request.app.state.settings.webhook_token
-    if token:
-        supplied = request.headers.get("authorization", "")
-        if not secrets.compare_digest(supplied, f"Bearer {token}"):
-            raise HTTPException(status_code=401, detail="invalid credentials")
+    authorize_bearer(request, "invalid credentials")
 
 
 @app.get("/incidents")
