@@ -172,7 +172,8 @@ async def resolve_incident(incident_id: str, request: Request):
 @app.get("/analyses", response_model=list[Analysis])
 async def analyses(request: Request, limit: int = 20):
     authorize_incident_access(request)
-    return list(request.app.state.pipeline.history)[:limit]
+    bounded_limit = max(1, min(limit, 500))
+    return list(request.app.state.pipeline.history)[:bounded_limit]
 
 
 def run() -> None:
