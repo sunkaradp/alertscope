@@ -68,3 +68,47 @@ def test_model_response_schema_is_bounded_and_confidence_is_allowlisted(alert):
 def test_non_object_model_json_falls_back_safely(alert):
     analysis = parse_reply('["not", "an", "object"]', alert)
     assert analysis.likely_cause == "unparsed model reply"
+
+
+from types import SimpleNamespace
+
+import pytest
+from fastapi import HTTPException
+
+from alertscope.config import Settings
+from alertscope.main import authorize_bearer, validate_auth_configuration
+
+
+def request_for(settings, authorization=""):
+    return SimpleNamespace(
+        app=SimpleNamespace(state=SimpleNamespace(settings=settings)),
+        headers={"authorization": authorization},
+    )
+
+
+def test_authentication_is_optional_for_local_development():
+    settings = Settings(webhook_token="", webhook_auth_required=False)
+    validate_auth_configuration(settings)
+    authorize_bearer(request_for(settings), "unauthorized")
+
+
+def test_configured_token_is_enforced_even_without_required_flag():
+    settings = Settings(webhook_token="secret", webhook_auth_required=False)
+    with pytest.raises(HTTPException) as exc:
+        authorize_bearer(request_for(settings), "unauthorized")
+    assert exc.value.status_code == 401
+
+    authorize_bearer(request_for(settings, "Bearer secret"), "unauthorized")
+
+
+def test_required_auth_rejects_missing_credentials():
+    settings = Settings(webhook_token="secret", webhook_auth_required=True)
+    with pytest.raises(HTTPException) as exc:
+        authorize_bearer(request_for(settings), "unauthorized")
+    assert exc.value.status_code == 401
+
+
+def test_required_auth_fails_configuration_without_token():
+    settings = Settings(webhook_token="", webhook_auth_required=True)
+    with pytest.raises(RuntimeError, match="WEBHOOK_AUTH_REQUIRED"):
+        validate_auth_configuration(settings)
