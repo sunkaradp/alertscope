@@ -57,3 +57,10 @@ jobs:
       - run: terraform fmt -check -recursive
       - run: terraform init -backend=false
       - run: terraform validate
+
+  container:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build application and demo containers
+        run: docker compose -f deploy/local/docker-compose.yml build alertscope breaker
