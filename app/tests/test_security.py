@@ -54,7 +54,7 @@ async def test_prometheus_label_values_are_escaped_in_pod_selectors(alert):
             pod_queries.append(query)
     assert pod_queries
     for query in pod_queries:
-        namespace_literals = re.findall(r'namespace=("(?:\\\\.|[^"\\\\])*")', query)
+        namespace_literals = re.findall(r'namespace=("(?:\\.|[^"\\])*\")', query)
         assert len(namespace_literals) == 1, repr(query)
         assert json.loads(namespace_literals[0]) == unusual_namespace
 
