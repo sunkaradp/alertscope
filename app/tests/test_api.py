@@ -36,6 +36,7 @@ def test_webhook_queues_and_dedupes(monkeypatch):
             client.portal.call(asyncio.wait, tasks)
         history = client.get("/analyses").json()
         assert history and history[0]["alert"] == "HighErrorRate"
+        assert client.get("/analyses?limit=-1").json() == history
 
         assert client.get("/healthz").json() == {"ok": True}
         assert "alertscope_alerts_received_total" in client.get("/metrics/").text
