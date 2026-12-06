@@ -105,10 +105,12 @@ A 15-second Grafana refresh does not make the underlying scrape interval faster.
 ### Webhook protection, CORS and overload behaviour
 
 Set `ALERTSCOPE_WEBHOOK_TOKEN` to require an Authorization: Bearer <token> header
-on the Alertmanager webhook. For Kubernetes, create a Secret containing the
-`ALERTSCOPE_WEBHOOK_TOKEN` key and set `webhook.existingSecret` in the chart values;
-configure the Alertmanager receiver to send the matching bearer token. Leave auth
-unset only in a trusted local network. The service caps in-flight analysis tasks
+on the Alertmanager webhook and incident API. The local/development default keeps
+auth optional for a simple demo. Production GitOps values explicitly set
+`webhook.requireToken: true` and reference the pre-created
+`alertscope-webhook` Secret. The application refuses to start if auth is required
+but the token is missing. Configure Alertmanager and the browser console to send
+the matching bearer token; never commit the token itself. The service caps in-flight analysis tasks
 with `ALERTSCOPE_MAX_PENDING_TASKS` (default 100); when the cap is reached it responds
 with HTTP 503 so Alertmanager can retry. Tune Alertmanager retry and grouping behaviour.
 
@@ -151,7 +153,7 @@ kubectl create ns argocd
 kubectl apply -n argocd --server-side -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
 kubectl create ns alertscope
 kubectl -n alertscope create secret generic alertscope-slack --from-literal=SLACK_WEBHOOK_URL=...
-# Optional: set webhook.existingSecret: alertscope-webhook in gitops/values/alertscope.yaml
+# Required by the production GitOps values (create before syncing the app).
 kubectl -n alertscope create secret generic alertscope-webhook --from-literal=ALERTSCOPE_WEBHOOK_TOKEN="$(openssl rand -hex 32)"
 kubectl apply -f gitops/root.yaml
 ```
