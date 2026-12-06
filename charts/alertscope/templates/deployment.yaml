@@ -16,6 +16,8 @@ spec:
         runAsNonRoot: true
         runAsUser: 10001
         fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: alertscope
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
@@ -38,6 +40,7 @@ spec:
             - {name: ALERTSCOPE_VERTEX_PROJECT, value: {{ .Values.config.vertex.project | quote }}}
             - {name: ALERTSCOPE_VERTEX_LOCATION, value: {{ .Values.config.vertex.location | quote }}}
             - {name: ALERTSCOPE_VERTEX_MODEL, value: {{ .Values.config.vertex.model | quote }}}
+            - {name: ALERTSCOPE_WEBHOOK_AUTH_REQUIRED, value: {{ .Values.webhook.requireToken | quote }}}
             {{- if .Values.webhook.existingSecret }}
             - name: ALERTSCOPE_WEBHOOK_TOKEN
               valueFrom:
