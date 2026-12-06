@@ -1,10 +1,15 @@
 import json
 import re
 from datetime import timedelta
+from types import SimpleNamespace
 
 import httpx
+import pytest
+from fastapi import HTTPException
 
 from alertscope.collectors.prometheus import PrometheusCollector
+from alertscope.config import Settings
+from alertscope.main import authorize_bearer, validate_auth_configuration
 from alertscope.models import Evidence
 from alertscope.prompt import SYSTEM, build_prompt, parse_reply
 
@@ -49,7 +54,7 @@ async def test_prometheus_label_values_are_escaped_in_pod_selectors(alert):
             pod_queries.append(query)
     assert pod_queries
     for query in pod_queries:
-        namespace_literals = re.findall(r'namespace=("(?:\\.|[^"\\])*")', query)
+        namespace_literals = re.findall(r'namespace=("(?:\\\\.|[^"\\\\])*")', query)
         assert len(namespace_literals) == 1, repr(query)
         assert json.loads(namespace_literals[0]) == unusual_namespace
 
@@ -68,15 +73,6 @@ def test_model_response_schema_is_bounded_and_confidence_is_allowlisted(alert):
 def test_non_object_model_json_falls_back_safely(alert):
     analysis = parse_reply('["not", "an", "object"]', alert)
     assert analysis.likely_cause == "unparsed model reply"
-
-
-from types import SimpleNamespace
-
-import pytest
-from fastapi import HTTPException
-
-from alertscope.config import Settings
-from alertscope.main import authorize_bearer, validate_auth_configuration
 
 
 def request_for(settings, authorization=""):
