@@ -125,6 +125,13 @@ provider to bedrock or vertex and configure its cloud identity before describing
 an analysis as AI-generated. AlertScope never invents telemetry: unavailable sources
 remain unavailable and low-evidence conclusions should stay low confidence.
 
+## Image publishing
+
+The release workflow publishes the application and demo images to Artifact Registry.
+Before enabling it, configure these GitHub Actions repository variables from the
+Terraform outputs: `GCP_WIF_PROVIDER`, `GCP_CI_SA` and `REGISTRY`. The workflow
+checks these values explicitly and never stores cloud credentials in the repository.
+
 ## Deploy
 
 Cluster is GKE, the LLM is Claude on Bedrock. The pod talks to AWS without access keys:
