@@ -27,8 +27,10 @@ config:
 slack:
   existingSecret: ""
 
-# Optional Secret with key ALERTSCOPE_WEBHOOK_TOKEN for Alertmanager bearer auth.
+# Local/dev chart installs remain compatible. Production GitOps values enable
+# auth and reference a pre-created Secret.
 webhook:
+  requireToken: false
   existingSecret: ""
 
 # Cross-cloud auth to Bedrock without static keys: the pod gets a projected
