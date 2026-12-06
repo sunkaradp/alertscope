@@ -6,6 +6,10 @@ config:
   llm:
     provider: bedrock
 
+webhook:
+  requireToken: true
+  existingSecret: alertscope-webhook
+
 aws:
   roleArn: arn:aws:iam::AWS_ACCOUNT_ID:role/alertscope-bedrock
 
