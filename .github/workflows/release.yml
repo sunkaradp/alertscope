@@ -3,7 +3,11 @@ name: release
 on:
   push:
     branches: [main]
-    paths: ["app/**", "demo/**"]
+    paths:
+      - "app/src/**"
+      - "app/pyproject.toml"
+      - "app/Dockerfile"
+      - "demo/breaker/**"
   workflow_dispatch:
 
 # Repo variables (Settings > Secrets and variables > Actions > Variables):
@@ -26,6 +30,18 @@ jobs:
           - {name: breaker, context: demo/breaker}
     steps:
       - uses: actions/checkout@v4
+      - name: Validate GCP release variables
+        env:
+          GCP_WIF_PROVIDER: ${{ vars.GCP_WIF_PROVIDER }}
+          GCP_CI_SA: ${{ vars.GCP_CI_SA }}
+          REGISTRY: ${{ vars.REGISTRY }}
+        run: |
+          for name in GCP_WIF_PROVIDER GCP_CI_SA REGISTRY; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing repository Actions variable: ${name}"
+              exit 1
+            fi
+          done
       - uses: google-github-actions/auth@v2
         with:
           workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
