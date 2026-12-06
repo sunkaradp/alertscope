@@ -40,6 +40,8 @@ class Settings(BaseSettings):
 
     # Optional shared secret for Alertmanager webhook authentication.
     webhook_token: str = ""
+    # When true, startup fails unless webhook_token is configured.
+    webhook_auth_required: bool = False
 
     # Upper bound for in-flight analysis tasks; overload returns HTTP 503.
     max_pending_tasks: int = Field(default=100, ge=1, le=5000)
