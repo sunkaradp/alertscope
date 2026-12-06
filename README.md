@@ -10,6 +10,33 @@ I'm on call for a Kubernetes setup at work and most alerts start the same way:
 open Grafana, find the pod, check restarts and memory, grep Loki, `kubectl describe`.
 I wanted that part done before I even open my laptop.
 
+## Run it locally
+
+Needs Docker. Starts a small service that breaks on purpose (`demo/breaker`) plus
+Prometheus, Alertmanager, Loki, Alloy, Grafana and alertscope.
+
+```bash
+cp .env.example .env
+make up
+make break MODE=leak      # errors | slow | leak | crash
+# wait a minute, then http://localhost:3000/d/alertscope
+make fix
+```
+
+Use `make down` to stop the stack without deleting incident/trace volumes. Use
+`make clean` only when you intentionally want to delete the persisted local data.
+
+AlertScope console: http://localhost:8080 (incident list, analysis details,
+acknowledge and resolve actions). Grafana: http://localhost:3000/d/alertscope
+(user admin; password is GRAFANA_ADMIN_PASSWORD from .env, defaulting to
+local-alertscope-password for this localhost-only demo). The other demo endpoints
+are bound to 127.0.0.1.
+
+`make fire` sends a fake alert straight to the webhook if you don't want to wait.
+
+Default LLM is `stub`, which is just a few regexes so you can run it without any cloud
+account. Set `ALERTSCOPE_LLM_PROVIDER=bedrock` or `vertex` in `.env` for the real thing.
+
 ## Public website
 
 The static product website and browser-based incident console are published with
@@ -58,33 +85,6 @@ flowchart LR
 
 Same alert fingerprint is skipped for 30 min. If Prometheus, Loki or the LLM fails it
 still posts whatever it has.
-
-## Run it locally
-
-Needs Docker. Starts a small service that breaks on purpose (`demo/breaker`) plus
-Prometheus, Alertmanager, Loki, Alloy, Grafana and alertscope.
-
-```bash
-cp .env.example .env
-make up
-make break MODE=leak      # errors | slow | leak | crash
-# wait a minute, then http://localhost:3000/d/alertscope
-make fix
-```
-
-Use `make down` to stop the stack without deleting incident/trace volumes. Use
-`make clean` only when you intentionally want to delete the persisted local data.
-
-AlertScope console: http://localhost:8080 (incident list, analysis details,
-acknowledge and resolve actions). Grafana: http://localhost:3000/d/alertscope
-(user admin; password is GRAFANA_ADMIN_PASSWORD from .env, defaulting to
-local-alertscope-password for this localhost-only demo). The other demo endpoints
-are bound to 127.0.0.1.
-
-`make fire` sends a fake alert straight to the webhook if you don't want to wait.
-
-Default LLM is `stub`, which is just a few regexes so you can run it without any cloud
-account. Set `ALERTSCOPE_LLM_PROVIDER=bedrock` or `vertex` in `.env` for the real thing.
 
 ## Live SRE telemetry
 
