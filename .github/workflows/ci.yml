@@ -57,3 +57,26 @@ jobs:
       - run: terraform fmt -check -recursive
       - run: terraform init -backend=false
       - run: terraform validate
+
+  container:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build application container
+        run: docker build --pull --tag alertscope:ci ./app
+      - name: Build failure-injection demo container
+        run: docker build --pull --tag alertscope-breaker:ci ./demo/breaker
+      - name: Scan application image
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: alertscope:ci
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"
+      - name: Scan demo image
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: alertscope-breaker:ci
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"
