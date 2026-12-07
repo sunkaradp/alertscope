@@ -7,6 +7,9 @@ RUN python -m build --wheel --outdir /dist
 
 FROM python:3.12-slim
 ENV PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1
+RUN apt-get update \
+    && apt-get upgrade -y \
+    && rm -rf /var/lib/apt/lists/*
 RUN useradd --uid 10001 --create-home app
 COPY --from=build /dist/*.whl /tmp/
 RUN pip install "$(ls /tmp/*.whl)[all]" && rm /tmp/*.whl
